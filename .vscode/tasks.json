@@ -1,0 +1,57 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "quality-check",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\python.exe",
+      "args": [
+        "tools\\quality_check.py",
+        "--inbox-items",
+        "32",
+        "--expected-count",
+        "32"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "quality-check-tolerant",
+      "type": "shell",
+      "command": ".\\.venv\\Scripts\\python.exe",
+      "args": [
+        "tools\\quality_check.py",
+        "--inbox-items",
+        "32",
+        "--min-count",
+        "1"
+      ],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "start-ollama",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "tools\\start_ollama.ps1"
+      ],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "pull-ollama-model",
+      "type": "shell",
+      "command": "ollama",
+      "args": [
+        "pull",
+        "llama3.1:8b"
+      ],
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Exchange AI Draft</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="bg-glow bg-glow-a"></div>
+    <div class="bg-glow bg-glow-b"></div>
+
+    <header class="topbar">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <img src="/static/brand/logo_huayi.png" alt="Huayi Compressor Barcelona" />
+        </div>
+        <div>
+          <p class="eyebrow">HUAYI COMPRESSOR BARCELONA</p>
+          <h1>Bandeja inteligente corporativa</h1>
+        </div>
+      </div>
+
+      <div class="brand-secondary">
+        <img src="/static/brand/logo_cubigel_trim.png" alt="Cubigel Compressors" />
+      </div>
+      <div class="top-actions">
+        <span id="mailboxContext" class="mailbox-pill">Buzon: cargando...</span>
+        <span id="aiStatus" class="ai-pill ai-pill-warning">IA: comprobando...</span>
+        <button id="refreshBtn" class="btn btn-ghost">Recargar</button>
+        <button id="generateBtn" class="btn btn-primary" disabled>Generar borrador</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="panel panel-list">
+        <div class="panel-header">
+          <h2>Inbox</h2>
+          <span id="countBadge" class="chip">0</span>
+        </div>
+
+        <div class="filters">
+          <input id="searchInput" type="text" placeholder="Buscar por asunto..." />
+          <select id="maxItemsSelect">
+            <option value="20">20</option>
+            <option value="32" selected>32</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+
+        <div id="emailList" class="email-list"></div>
+      </aside>
+
+      <section class="panel panel-detail">
+        <div id="emptyState" class="empty-state">
+          <h3>Selecciona un correo</h3>
+          <p>Abre un elemento de la bandeja para ver detalle y generar una respuesta asistida.</p>
+        </div>
+
+        <article id="detailCard" class="detail-card hidden">
+          <div class="detail-header">
+            <h2 id="detailSubject"></h2>
+            <span id="detailDate" class="chip"></span>
+          </div>
+
+          <div class="meta-grid">
+            <div>
+              <p class="meta-label">Remitente</p>
+              <p id="detailSender" class="meta-value"></p>
+            </div>
+            <div>
+              <p class="meta-label">Correo</p>
+              <p id="detailSenderMail" class="meta-value"></p>
+            </div>
+            <div>
+              <p class="meta-label">Adjuntos</p>
+              <p id="detailAttachments" class="meta-value"></p>
+            </div>
+          </div>
+
+          <div class="body-box">
+            <pre id="detailBody"></pre>
+          </div>
+
+          <div class="composer">
+            <h3>Borrador</h3>
+            <input id="subjectInput" type="text" placeholder="Asunto" />
+            <input id="toInput" type="text" placeholder="Destinatario" />
+            <input id="instructionsInput" type="text" placeholder="Instrucciones para IA (opcional)" />
+            <textarea id="draftTextarea" rows="10" placeholder="Texto del borrador..."></textarea>
+
+            <div class="composer-actions">
+              <button id="saveDraftBtn" class="btn btn-primary">Guardar borrador</button>
+              <button id="sendBtn" class="btn btn-accent">Enviar</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
