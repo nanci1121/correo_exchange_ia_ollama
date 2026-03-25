@@ -50,6 +50,12 @@ dominio_exchange=cc.local
 webservice_exchange=https://mail.huayicompressor.es
 ```
 
+Opcional: múltiples buzones seleccionables en la app
+```env
+EXCHANGE_MAILBOXES_JSON=[{"id":"principal","label":"Principal","exchange_email":"alberto.pruebas@huayicompressor.es","exchange_user":"CC\\7766","exchange_password":"tu_password","exchange_server":"mail.huayicompressor.es","exchange_auth":"NTLM","exchange_verify_ssl":true},{"id":"shared","label":"Buzon compartido","exchange_email":"shared@huayicompressor.es","exchange_user":"CC\\7766","exchange_password":"tu_password","exchange_server":"mail.huayicompressor.es"}]
+EXCHANGE_ACTIVE_MAILBOX=principal
+```
+
 `config/settings.py` lee `.env` automáticamente y construye usuario NTLM (`DOMINIO\\usuario`).
 
 Si el certificado SSL da error, cambia:
@@ -89,6 +95,8 @@ Abre el navegador en: http://127.0.0.1:9080
 La cabecera muestra estado de IA en vivo:
 1. `IA: lista` si Ollama y modelo estan disponibles
 2. `IA: revisar Ollama` si falta servicio/modelo
+
+La bandeja incluye selector de buzón para cambiar entre perfiles de `EXCHANGE_MAILBOXES_JSON`.
 
 ## Tests y validación
 

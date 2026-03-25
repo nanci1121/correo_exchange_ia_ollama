@@ -67,9 +67,17 @@ Opcional en este repositorio:
 ## Flujo funcional
 
 1. Cargar bandeja de entrada.
-2. Seleccionar correo para ver detalle.
-3. Generar borrador con IA (Ollama).
-4. Editar y guardar en borradores o enviar.
+2. Elegir buzón activo desde el selector (si hay varios perfiles en .env).
+3. Seleccionar correo para ver detalle.
+4. Generar borrador con IA (Ollama).
+5. Editar y guardar en borradores o enviar.
+
+## Multi-buzón por .env
+
+- Define `EXCHANGE_MAILBOXES_JSON` con una lista de perfiles.
+- Define `EXCHANGE_ACTIVE_MAILBOX` para el buzón inicial.
+- La app muestra en cabecera el buzón y usuario activos.
+- Todas las operaciones (inbox, detalle, draft y envío) usan el buzón seleccionado.
 
 ## Recomendaciones de mantenimiento UI
 

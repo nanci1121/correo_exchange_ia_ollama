@@ -195,7 +195,7 @@ h1 {
 
 .filters {
   display: grid;
-  grid-template-columns: 1fr 90px;
+  grid-template-columns: minmax(170px, 240px) 1fr 90px;
   gap: 0.6rem;
   padding: 0.8rem 1rem;
   border-bottom: 1px solid var(--line);
@@ -443,6 +443,10 @@ textarea:focus {
   }
 
   .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
     grid-template-columns: 1fr;
   }
 

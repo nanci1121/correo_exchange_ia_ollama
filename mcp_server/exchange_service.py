@@ -17,40 +17,80 @@ from exchangelib import (
 from exchangelib.protocol import BaseProtocol, NoVerifyHTTPAdapter
 
 from config.settings import (
-    EXCHANGE_AUTH,
-    EXCHANGE_EMAIL,
-    EXCHANGE_PASSWORD,
-    EXCHANGE_SERVER,
-    EXCHANGE_USER,
-    EXCHANGE_VERIFY_SSL,
+    DEFAULT_MAILBOX_ID,
+    MAILBOX_PROFILES,
 )
 
 log = logging.getLogger(__name__)
+DEFAULT_HTTP_ADAPTER_CLS = BaseProtocol.HTTP_ADAPTER_CLS
 
 
-def get_account() -> Account:
-    """Create and return an authenticated Exchange account."""
-    if not EXCHANGE_VERIFY_SSL:
+def _resolve_mailbox_profile(mailbox_id: Optional[str] = None) -> Dict[str, Any]:
+    """Resolve mailbox profile by id, fallback to default configured mailbox."""
+    profile_id = mailbox_id or DEFAULT_MAILBOX_ID
+    profile = MAILBOX_PROFILES.get(profile_id)
+    if profile:
+        return profile
+    return MAILBOX_PROFILES[DEFAULT_MAILBOX_ID]
+
+
+def list_mailboxes_public() -> List[Dict[str, str]]:
+    """Return mailbox profiles without exposing sensitive data."""
+    items: List[Dict[str, str]] = []
+    for mailbox_id, profile in MAILBOX_PROFILES.items():
+        items.append(
+            {
+                "id": mailbox_id,
+                "label": str(profile.get("label", mailbox_id)),
+                "exchange_email": str(profile.get("exchange_email", "")),
+                "exchange_user": str(profile.get("exchange_user", "")),
+            }
+        )
+    return items
+
+
+def mailbox_context(mailbox_id: Optional[str] = None) -> Dict[str, str]:
+    """Return public context for selected mailbox profile."""
+    profile = _resolve_mailbox_profile(mailbox_id)
+    return {
+        "mailbox_id": str(profile.get("id", DEFAULT_MAILBOX_ID)),
+        "label": str(profile.get("label", "")),
+        "exchange_email": str(profile.get("exchange_email", "")),
+        "exchange_user": str(profile.get("exchange_user", "")),
+    }
+
+
+def get_account(mailbox_id: Optional[str] = None) -> Account:
+    """Create and return an authenticated Exchange account for selected mailbox."""
+    profile = _resolve_mailbox_profile(mailbox_id)
+    verify_ssl = bool(profile.get("exchange_verify_ssl", True))
+
+    if not verify_ssl:
         BaseProtocol.HTTP_ADAPTER_CLS = NoVerifyHTTPAdapter
+    else:
+        BaseProtocol.HTTP_ADAPTER_CLS = DEFAULT_HTTP_ADAPTER_CLS
 
-    creds = Credentials(username=EXCHANGE_USER, password=EXCHANGE_PASSWORD)
+    creds = Credentials(
+        username=str(profile.get("exchange_user", "")),
+        password=str(profile.get("exchange_password", "")),
+    )
     config = Configuration(
-        server=EXCHANGE_SERVER,
+        server=str(profile.get("exchange_server", "")),
         credentials=creds,
-        auth_type=EXCHANGE_AUTH,
+        auth_type=str(profile.get("exchange_auth", "NTLM")),
     )
 
     return Account(
-        primary_smtp_address=EXCHANGE_EMAIL,
+        primary_smtp_address=str(profile.get("exchange_email", "")),
         config=config,
         autodiscover=False,
         access_type=DELEGATE,
     )
 
 
-def fetch_inbox(max_items: int) -> List[Dict[str, Any]]:
+def fetch_inbox(max_items: int, mailbox_id: Optional[str] = None) -> List[Dict[str, Any]]:
     """Return latest inbox emails as normalized dictionaries."""
-    account = get_account()
+    account = get_account(mailbox_id)
     emails: List[Dict[str, Any]] = []
 
     inbox_items = (
@@ -83,9 +123,9 @@ def fetch_inbox(max_items: int) -> List[Dict[str, Any]]:
     return emails
 
 
-def fetch_email(email_id: str, changekey: str) -> Dict[str, Any]:
+def fetch_email(email_id: str, changekey: str, mailbox_id: Optional[str] = None) -> Dict[str, Any]:
     """Return a full email by id/changekey with normalized fields."""
-    account = get_account()
+    account = get_account(mailbox_id)
     item = account.inbox.get(id=email_id, changekey=changekey)
 
     to_recipients = [str(r) for r in item.to_recipients] if item.to_recipients else []
@@ -122,9 +162,10 @@ def create_draft(
     asunto: str,
     cuerpo: str,
     en_respuesta_a_id: Optional[str] = None,
+    mailbox_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Save a message in Exchange drafts."""
-    account = get_account()
+    account = get_account(mailbox_id)
 
     msg = Message(
         account=account,
@@ -145,9 +186,14 @@ def create_draft(
     }
 
 
-def send_mail(destinatario: str, asunto: str, cuerpo: str) -> Dict[str, Any]:
+def send_mail(
+    destinatario: str,
+    asunto: str,
+    cuerpo: str,
+    mailbox_id: Optional[str] = None,
+) -> Dict[str, Any]:
     """Send a message through Exchange."""
-    account = get_account()
+    account = get_account(mailbox_id)
 
     msg = Message(
         account=account,
@@ -163,9 +209,9 @@ def send_mail(destinatario: str, asunto: str, cuerpo: str) -> Dict[str, Any]:
     }
 
 
-def search_inbox(query: str, max_items: int = 20) -> List[Dict[str, Any]]:
+def search_inbox(query: str, max_items: int = 20, mailbox_id: Optional[str] = None) -> List[Dict[str, Any]]:
     """Search inbox emails by subject."""
-    account = get_account()
+    account = get_account(mailbox_id)
 
     results = (
         account.inbox.filter(subject__contains=query)
@@ -187,6 +233,6 @@ def search_inbox(query: str, max_items: int = 20) -> List[Dict[str, Any]]:
     return emails
 
 
-def inbox_total_count() -> int:
+def inbox_total_count(mailbox_id: Optional[str] = None) -> int:
     """Return total inbox messages for startup connectivity check."""
-    return get_account().inbox.total_count
+    return get_account(mailbox_id).inbox.total_count

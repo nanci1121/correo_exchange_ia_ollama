@@ -17,11 +17,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from config.settings import EXCHANGE_EMAIL, EXCHANGE_USER, INBOX_MAX_EMAILS, OLLAMA_BASE_URL, OLLAMA_MODEL
+from config.settings import DEFAULT_MAILBOX_ID, INBOX_MAX_EMAILS, OLLAMA_BASE_URL, OLLAMA_MODEL
 from mcp_server.exchange_service import (
     create_draft,
     fetch_email,
     fetch_inbox,
+    list_mailboxes_public,
+    mailbox_context,
     search_inbox,
     send_mail,
 )
@@ -32,12 +34,14 @@ class DraftRequest(BaseModel):
     asunto: str = Field(min_length=1)
     cuerpo: str = Field(min_length=1)
     en_respuesta_a_id: Optional[str] = None
+    mailbox_id: Optional[str] = None
 
 
 class SendRequest(BaseModel):
     destinatario: str = Field(min_length=3)
     asunto: str = Field(min_length=1)
     cuerpo: str = Field(min_length=1)
+    mailbox_id: Optional[str] = None
 
 
 class GenerateRequest(BaseModel):
@@ -83,11 +87,19 @@ def health() -> Dict[str, Any]:
 
 
 @app.get("/api/mailbox")
-def mailbox_context() -> Dict[str, str]:
-    """Return the active Exchange mailbox identity used by the app."""
+def api_mailbox_context(
+    mailbox_id: str = Query(default=DEFAULT_MAILBOX_ID),
+) -> Dict[str, str]:
+    """Return public identity for selected Exchange mailbox."""
+    return mailbox_context(mailbox_id)
+
+
+@app.get("/api/mailboxes")
+def api_mailboxes() -> Dict[str, Any]:
+    """Return available mailbox profiles and default mailbox id."""
     return {
-        "exchange_email": EXCHANGE_EMAIL,
-        "exchange_user": EXCHANGE_USER,
+        "default_mailbox_id": DEFAULT_MAILBOX_ID,
+        "items": list_mailboxes_public(),
     }
 
 
@@ -118,11 +130,12 @@ def ai_status() -> Dict[str, Any]:
 def api_inbox(
     max_items: int = Query(default=INBOX_MAX_EMAILS, ge=1, le=100),
     query: str = Query(default=""),
+    mailbox_id: str = Query(default=DEFAULT_MAILBOX_ID),
 ) -> List[Dict[str, Any]]:
     try:
         if query.strip():
-            return search_inbox(query=query.strip(), max_items=max_items)
-        return fetch_inbox(max_items=max_items)
+            return search_inbox(query=query.strip(), max_items=max_items, mailbox_id=mailbox_id)
+        return fetch_inbox(max_items=max_items, mailbox_id=mailbox_id)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -131,9 +144,10 @@ def api_inbox(
 def api_email(
     email_id: str = Query(min_length=1),
     changekey: str = Query(min_length=1),
+    mailbox_id: str = Query(default=DEFAULT_MAILBOX_ID),
 ) -> Dict[str, Any]:
     try:
-        return fetch_email(email_id=email_id, changekey=changekey)
+        return fetch_email(email_id=email_id, changekey=changekey, mailbox_id=mailbox_id)
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -146,6 +160,7 @@ def api_draft(payload: DraftRequest) -> Dict[str, Any]:
             asunto=payload.asunto,
             cuerpo=payload.cuerpo,
             en_respuesta_a_id=payload.en_respuesta_a_id,
+            mailbox_id=payload.mailbox_id,
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -158,6 +173,7 @@ def api_send(payload: SendRequest) -> Dict[str, Any]:
             destinatario=payload.destinatario,
             asunto=payload.asunto,
             cuerpo=payload.cuerpo,
+            mailbox_id=payload.mailbox_id,
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc

@@ -1,12 +1,14 @@
 const state = {
   emails: [],
   selected: null,
+  mailboxId: null,
 };
 
 const nodes = {
   emailList: document.getElementById("emailList"),
   countBadge: document.getElementById("countBadge"),
   searchInput: document.getElementById("searchInput"),
+  mailboxSelect: document.getElementById("mailboxSelect"),
   maxItemsSelect: document.getElementById("maxItemsSelect"),
   refreshBtn: document.getElementById("refreshBtn"),
   generateBtn: document.getElementById("generateBtn"),
@@ -79,12 +81,43 @@ async function checkAiStatus() {
 
 async function loadMailboxContext() {
   try {
-    const data = await request("/api/mailbox");
+    const params = new URLSearchParams();
+    if (state.mailboxId) params.set("mailbox_id", state.mailboxId);
+    const data = await request(`/api/mailbox?${params.toString()}`);
     const email = data.exchange_email || "(sin correo)";
     const user = data.exchange_user || "(sin usuario)";
     nodes.mailboxContext.textContent = `Buzon: ${email} | Usuario: ${user}`;
   } catch (_error) {
     nodes.mailboxContext.textContent = "Buzon: no disponible";
+  }
+}
+
+async function loadMailboxes() {
+  try {
+    const data = await request("/api/mailboxes");
+    const items = Array.isArray(data.items) ? data.items : [];
+    const defaultId = data.default_mailbox_id || null;
+
+    nodes.mailboxSelect.innerHTML = "";
+    items.forEach((item) => {
+      const option = document.createElement("option");
+      option.value = item.id;
+      const label = item.label || item.id;
+      const email = item.exchange_email ? ` - ${item.exchange_email}` : "";
+      option.textContent = `${label}${email}`;
+      nodes.mailboxSelect.appendChild(option);
+    });
+
+    if (items.length) {
+      const resolved =
+        items.find((item) => item.id === defaultId)?.id ||
+        items[0].id;
+      state.mailboxId = resolved;
+      nodes.mailboxSelect.value = resolved;
+    }
+  } catch (_error) {
+    nodes.mailboxSelect.innerHTML = '<option value="">Buzon no disponible</option>';
+    state.mailboxId = null;
   }
 }
 
@@ -138,6 +171,7 @@ async function loadInbox() {
     const maxItems = Number(nodes.maxItemsSelect.value || 32);
     const params = new URLSearchParams({ max_items: String(maxItems) });
     if (query) params.set("query", query);
+    if (state.mailboxId) params.set("mailbox_id", state.mailboxId);
 
     state.emails = await request(`/api/inbox?${params.toString()}`);
     renderEmailList();
@@ -156,6 +190,7 @@ async function selectEmail(email) {
       email_id: email.id,
       changekey: email.changekey,
     });
+    if (state.mailboxId) params.set("mailbox_id", state.mailboxId);
 
     const detail = await request(`/api/email?${params.toString()}`);
     state.selected = detail;
@@ -202,6 +237,7 @@ async function saveDraft() {
     asunto: nodes.subjectInput.value.trim(),
     cuerpo: nodes.draftTextarea.value.trim(),
     en_respuesta_a_id: state.selected.id,
+    mailbox_id: state.mailboxId,
   };
 
   if (!payload.destinatario || !payload.asunto || !payload.cuerpo) {
@@ -227,6 +263,7 @@ async function sendMail() {
     destinatario: nodes.toInput.value.trim(),
     asunto: nodes.subjectInput.value.trim(),
     cuerpo: nodes.draftTextarea.value.trim(),
+    mailbox_id: state.mailboxId,
   };
 
   if (!payload.destinatario || !payload.asunto || !payload.cuerpo) {
@@ -247,10 +284,23 @@ nodes.searchInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter") loadInbox();
 });
 nodes.maxItemsSelect.addEventListener("change", loadInbox);
+nodes.mailboxSelect.addEventListener("change", async () => {
+  state.mailboxId = nodes.mailboxSelect.value || null;
+  state.selected = null;
+  nodes.detailCard.classList.add("hidden");
+  nodes.emptyState.classList.remove("hidden");
+  await loadMailboxContext();
+  await loadInbox();
+});
 nodes.generateBtn.addEventListener("click", generateDraft);
 nodes.saveDraftBtn.addEventListener("click", saveDraft);
 nodes.sendBtn.addEventListener("click", sendMail);
 
-loadInbox();
-checkAiStatus();
-loadMailboxContext();
+async function initializeApp() {
+  await loadMailboxes();
+  await loadMailboxContext();
+  await loadInbox();
+  await checkAiStatus();
+}
+
+initializeApp();

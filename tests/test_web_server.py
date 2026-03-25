@@ -37,6 +37,14 @@ class WebServerTests(unittest.TestCase):
         self.assertIn("exchange_email", payload)
         self.assertIn("exchange_user", payload)
 
+    def test_mailboxes_list(self):
+        response = self.client.get("/api/mailboxes")
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertIn("default_mailbox_id", payload)
+        self.assertIn("items", payload)
+        self.assertIsInstance(payload["items"], list)
+
 
 if __name__ == "__main__":
     unittest.main()
